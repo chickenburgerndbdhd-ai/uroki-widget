@@ -72,8 +72,10 @@ class MainActivity : Activity() {
         title.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         root.addView(title)
 
-        val pin = button("Добавить виджет на экран", true)
+        val pin = button("Добавить виджет", true)
         root.addView(pin, params(16))
+        val pinWeek = button("Добавить виджет с неделей", false)
+        root.addView(pinWeek, params(8))
 
         val help = TextView(this)
         help.text = "# Звонки — время каждого урока по порядку\n" +
@@ -117,14 +119,16 @@ class MainActivity : Activity() {
         status.setTextColor(muted)
         root.addView(status, params(14))
 
-        pin.setOnClickListener {
+        fun requestPin(cls: Class<*>) {
             val mgr = AppWidgetManager.getInstance(this)
             if (mgr.isRequestPinAppWidgetSupported) {
-                mgr.requestPinAppWidget(ComponentName(this, ScheduleWidget::class.java), null, null)
+                mgr.requestPinAppWidget(ComponentName(this, cls), null, null)
             } else {
                 status.text = "Зажми пустое место на главном экране → Виджеты → Уроки."
             }
         }
+        pin.setOnClickListener { requestPin(ScheduleWidget::class.java) }
+        pinWeek.setOnClickListener { requestPin(ScheduleWeekWidget::class.java) }
 
         reset.setOnClickListener {
             input.setText(Schedule.DEFAULT_TEXT)

@@ -13,11 +13,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.View
@@ -55,7 +58,7 @@ class ScheduleWidget : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        cancelAlarm(context)
+        refresh(context)
     }
 
     companion object {
@@ -63,13 +66,15 @@ class ScheduleWidget : AppWidgetProvider() {
 
         fun refresh(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
-            val ids = mgr.getAppWidgetIds(ComponentName(ctx, ScheduleWidget::class.java))
-            if (ids.isEmpty()) {
+            val small = mgr.getAppWidgetIds(ComponentName(ctx, ScheduleWidget::class.java))
+            val week = mgr.getAppWidgetIds(ComponentName(ctx, ScheduleWeekWidget::class.java))
+            if (small.isEmpty() && week.isEmpty()) {
                 cancelAlarm(ctx)
                 return
             }
             val now = Calendar.getInstance()
-            mgr.updateAppWidget(ids, build(ctx, now))
+            if (small.isNotEmpty()) mgr.updateAppWidget(small, build(ctx, now, R.layout.widget, false))
+            if (week.isNotEmpty()) mgr.updateAppWidget(week, build(ctx, now, R.layout.widget_week, true))
             scheduleNext(ctx, now)
         }
 
@@ -149,7 +154,66 @@ class ScheduleWidget : AppWidgetProvider() {
             return if (m < 100) "${m}м" else "${Math.round(m / 60.0)}ч"
         }
 
-        private fun build(ctx: Context, now: Calendar): RemoteViews {
+        private fun weekBitmap(
+            p: Parsed, dow: Int, st: State, mins: Double,
+            fg: Int, muted: Int, accent: Int, accentText: Int, line: Int
+        ): Bitmap {
+            val cols = if (p.days[6].any { it != null } || dow == 6) 7 else 6
+            val perDay = (0 until cols).map { Schedule.lessonsOf(p, it) }
+            val rows = (perDay.maxOfOrNull { it.size } ?: 1).coerceIn(1, 10)
+            val w = 1000
+            val numW = 34
+            val colW = (w - numW) / cols.toFloat()
+            val headH = 44
+            val rowH = 38
+            val h = headH + rows * rowH + 6
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+
+            if (dow < cols) {
+                paint.color = (accent and 0x00FFFFFF) or 0x26000000
+                c.drawRoundRect(RectF(numW + dow * colW + 2f, 0f, numW + (dow + 1) * colW - 2f, h.toFloat()), 14f, 14f, paint)
+            }
+
+            paint.textSize = 22f
+            paint.typeface = Typeface.DEFAULT_BOLD
+            paint.textAlign = Paint.Align.CENTER
+            for (d in 0 until cols) {
+                paint.color = if (d == dow) accentText else muted
+                c.drawText(Schedule.DAY_SHORT[d].uppercase(), numW + (d + 0.5f) * colW, 30f, paint)
+            }
+            paint.color = line
+            paint.strokeWidth = 2f
+            c.drawLine(8f, headH.toFloat(), w - 8f, headH.toFloat(), paint)
+
+            paint.textAlign = Paint.Align.LEFT
+            val size = if (cols > 6) 21f else 23f
+            for (i in 0 until rows) {
+                val baseY = headH + i * rowH + 26f
+                paint.typeface = Typeface.DEFAULT
+                paint.textSize = 18f
+                paint.color = muted
+                c.drawText("${i + 1}", 8f, baseY, paint)
+                for (d in 0 until cols) {
+                    val l = perDay[d].getOrNull(i) ?: continue
+                    val isNow = st.mode == "lesson" && d == dow && st.cur?.n == l.n
+                    val past = d == dow && mins >= (l.end ?: Int.MAX_VALUE)
+                    paint.textSize = size
+                    paint.typeface = if (isNow) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    paint.color = when {
+                        isNow -> accentText
+                        l.subject == null || past -> muted
+                        else -> fg
+                    }
+                    val txt = TextUtils.ellipsize(l.subject ?: "—", paint, colW - 14f, TextUtils.TruncateAt.END).toString()
+                    c.drawText(txt, numW + d * colW + 7f, baseY, paint)
+                }
+            }
+            return bmp
+        }
+
+        private fun build(ctx: Context, now: Calendar, layout: Int, withWeek: Boolean): RemoteViews {
             val p = Schedule.parse(Store.load(ctx))
             val dow = dayOfWeek(now)
             val mins = minutesOf(now)
@@ -223,7 +287,7 @@ class ScheduleWidget : AppWidgetProvider() {
                 }
             }
 
-            val rv = RemoteViews(ctx.packageName, R.layout.widget)
+            val rv = RemoteViews(ctx.packageName, layout)
             rv.setInt(R.id.root, "setBackgroundResource", if (dark) R.drawable.widget_bg_dark else R.drawable.widget_bg_light)
 
             rv.setTextViewText(R.id.label, label.uppercase())
@@ -280,6 +344,11 @@ class ScheduleWidget : AppWidgetProvider() {
             }
             rv.setTextViewText(R.id.list, list)
             rv.setTextColor(R.id.list, fg)
+
+            if (withWeek) {
+                val line = Color.parseColor(if (dark) "#2B2B30" else "#CDCDC9")
+                rv.setImageViewBitmap(R.id.week, weekBitmap(p, dow, st, mins, fg, muted, accent, accentText, line))
+            }
 
             val open = PendingIntent.getActivity(
                 ctx, 0, Intent(ctx, MainActivity::class.java),

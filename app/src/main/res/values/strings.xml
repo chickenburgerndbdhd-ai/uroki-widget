@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Уроки</string>
+    <string name="widget_label">Уроки</string>
+    <string name="widget_week_label">Уроки · неделя</string>
     <string name="widget_description">Какой урок идёт сейчас и что дальше</string>
+    <string name="widget_week_description">Какой урок идёт сейчас и расписание всей недели</string>
 </resources>
