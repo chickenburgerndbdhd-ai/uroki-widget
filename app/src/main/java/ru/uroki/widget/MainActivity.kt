@@ -76,6 +76,8 @@ class MainActivity : Activity() {
         root.addView(pin, params(16))
         val pinWeek = button("Добавить виджет с неделей", false)
         root.addView(pinWeek, params(8))
+        val pinTable = button("Добавить большое расписание", false)
+        root.addView(pinTable, params(8))
 
         val help = TextView(this)
         help.text = "# Звонки — время каждого урока по порядку\n" +
@@ -129,6 +131,7 @@ class MainActivity : Activity() {
         }
         pin.setOnClickListener { requestPin(ScheduleWidget::class.java) }
         pinWeek.setOnClickListener { requestPin(ScheduleWeekWidget::class.java) }
+        pinTable.setOnClickListener { requestPin(ScheduleTableWidget::class.java) }
 
         reset.setOnClickListener {
             input.setText(Schedule.DEFAULT_TEXT)

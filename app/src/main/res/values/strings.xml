@@ -3,6 +3,8 @@
     <string name="app_name">Уроки</string>
     <string name="widget_label">Уроки</string>
     <string name="widget_week_label">Уроки · неделя</string>
+    <string name="widget_table_label">Уроки · расписание</string>
+    <string name="widget_table_description">Расписание на всю неделю, крупно. Нажми, чтобы изменить</string>
     <string name="widget_description">Какой урок идёт сейчас и что дальше</string>
     <string name="widget_week_description">Какой урок идёт сейчас и расписание всей недели</string>
 </resources>

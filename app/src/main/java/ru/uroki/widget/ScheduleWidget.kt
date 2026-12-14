@@ -18,6 +18,7 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
+import android.text.StaticLayout
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.TextUtils
@@ -68,13 +69,15 @@ class ScheduleWidget : AppWidgetProvider() {
             val mgr = AppWidgetManager.getInstance(ctx)
             val small = mgr.getAppWidgetIds(ComponentName(ctx, ScheduleWidget::class.java))
             val week = mgr.getAppWidgetIds(ComponentName(ctx, ScheduleWeekWidget::class.java))
-            if (small.isEmpty() && week.isEmpty()) {
+            val table = mgr.getAppWidgetIds(ComponentName(ctx, ScheduleTableWidget::class.java))
+            if (small.isEmpty() && week.isEmpty() && table.isEmpty()) {
                 cancelAlarm(ctx)
                 return
             }
             val now = Calendar.getInstance()
             if (small.isNotEmpty()) mgr.updateAppWidget(small, build(ctx, now, R.layout.widget, false))
             if (week.isNotEmpty()) mgr.updateAppWidget(week, build(ctx, now, R.layout.widget_week, true))
+            if (table.isNotEmpty()) mgr.updateAppWidget(table, buildTable(ctx, now))
             scheduleNext(ctx, now)
         }
 
@@ -156,16 +159,17 @@ class ScheduleWidget : AppWidgetProvider() {
 
         private fun weekBitmap(
             p: Parsed, dow: Int, st: State, mins: Double,
-            fg: Int, muted: Int, accent: Int, accentText: Int, line: Int
+            fg: Int, muted: Int, accent: Int, accentText: Int, line: Int,
+            big: Boolean = false, live: Boolean = true
         ): Bitmap {
             val cols = if (p.days[6].any { it != null } || dow == 6) 7 else 6
             val perDay = (0 until cols).map { Schedule.lessonsOf(p, it) }
             val rows = (perDay.maxOfOrNull { it.size } ?: 1).coerceIn(1, 10)
             val w = 1000
-            val numW = 34
+            val numW = if (big) 40 else 34
             val colW = (w - numW) / cols.toFloat()
-            val headH = 44
-            val rowH = 38
+            val headH = if (big) 56 else 44
+            val rowH = if (big) 74 else 38
             val h = headH + rows * rowH + 6
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
@@ -176,41 +180,94 @@ class ScheduleWidget : AppWidgetProvider() {
                 c.drawRoundRect(RectF(numW + dow * colW + 2f, 0f, numW + (dow + 1) * colW - 2f, h.toFloat()), 14f, 14f, paint)
             }
 
-            paint.textSize = 22f
+            paint.textSize = if (big) 26f else 22f
             paint.typeface = Typeface.DEFAULT_BOLD
             paint.textAlign = Paint.Align.CENTER
             for (d in 0 until cols) {
                 paint.color = if (d == dow) accentText else muted
-                c.drawText(Schedule.DAY_SHORT[d].uppercase(), numW + (d + 0.5f) * colW, 30f, paint)
+                c.drawText(Schedule.DAY_SHORT[d].uppercase(), numW + (d + 0.5f) * colW, if (big) 38f else 30f, paint)
             }
             paint.color = line
             paint.strokeWidth = 2f
             c.drawLine(8f, headH.toFloat(), w - 8f, headH.toFloat(), paint)
 
             paint.textAlign = Paint.Align.LEFT
-            val size = if (cols > 6) 21f else 23f
+            val size = if (big) 22f else if (cols > 6) 21f else 23f
             for (i in 0 until rows) {
-                val baseY = headH + i * rowH + 26f
+                val top = headH + i * rowH
+                if (big && i > 0) {
+                    paint.color = line
+                    c.drawLine(8f, top.toFloat(), w - 8f, top.toFloat(), paint)
+                }
                 paint.typeface = Typeface.DEFAULT
-                paint.textSize = 18f
+                paint.textSize = if (big) 20f else 18f
                 paint.color = muted
-                c.drawText("${i + 1}", 8f, baseY, paint)
+                c.drawText("${i + 1}", 8f, top + (if (big) 36f else 26f), paint)
                 for (d in 0 until cols) {
                     val l = perDay[d].getOrNull(i) ?: continue
-                    val isNow = st.mode == "lesson" && d == dow && st.cur?.n == l.n
-                    val past = d == dow && mins >= (l.end ?: Int.MAX_VALUE)
-                    paint.textSize = size
-                    paint.typeface = if (isNow) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                    paint.color = when {
+                    val isNow = live && st.mode == "lesson" && d == dow && st.cur?.n == l.n
+                    val past = live && d == dow && mins >= (l.end ?: Int.MAX_VALUE)
+                    val color = when {
                         isNow -> accentText
                         l.subject == null || past -> muted
                         else -> fg
                     }
-                    val txt = TextUtils.ellipsize(l.subject ?: "—", paint, colW - 14f, TextUtils.TruncateAt.END).toString()
-                    c.drawText(txt, numW + d * colW + 7f, baseY, paint)
+                    val face = if (isNow) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    val text = l.subject ?: "—"
+                    val x = numW + d * colW + 7f
+                    if (big) {
+                        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
+                        tp.textSize = size
+                        tp.typeface = face
+                        tp.color = color
+                        val layout = StaticLayout.Builder
+                            .obtain(text, 0, text.length, tp, (colW - 14f).toInt())
+                            .setMaxLines(2)
+                            .setEllipsize(TextUtils.TruncateAt.END)
+                            .build()
+                        c.save()
+                        c.translate(x, top + 10f)
+                        layout.draw(c)
+                        c.restore()
+                    } else {
+                        paint.textSize = size
+                        paint.typeface = face
+                        paint.color = color
+                        val txt = TextUtils.ellipsize(text, paint, colW - 14f, TextUtils.TruncateAt.END).toString()
+                        c.drawText(txt, x, top + 26f, paint)
+                    }
                 }
             }
             return bmp
+        }
+
+        private fun buildTable(ctx: Context, now: Calendar): RemoteViews {
+            val p = Schedule.parse(Store.load(ctx))
+            val dow = dayOfWeek(now)
+            val mins = minutesOf(now)
+            val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            val dark = when (p.theme) {
+                "light" -> false
+                "auto" -> night
+                else -> true
+            }
+            val accent = Schedule.resolveColor(p.colorRaw).first
+            val fg = Color.parseColor(if (dark) "#F3F3F1" else "#0C0C0D")
+            val muted = Color.parseColor(if (dark) "#8E8E96" else "#5D5D64")
+            val line = Color.parseColor(if (dark) "#2B2B30" else "#CDCDC9")
+            val accentText = if (dark) Schedule.mix(accent, Color.WHITE, 0.72) else Schedule.mix(accent, Color.BLACK, 0.88)
+
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_table)
+            rv.setInt(R.id.root, "setBackgroundResource", if (dark) R.drawable.widget_bg_dark else R.drawable.widget_bg_light)
+            val st = Schedule.widgetState(p, dow, mins)
+            rv.setImageViewBitmap(R.id.week, weekBitmap(p, dow, st, mins, fg, muted, accent, accentText, line, big = true, live = false))
+            val open = PendingIntent.getActivity(
+                ctx, 0, Intent(ctx, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            rv.setOnClickPendingIntent(R.id.root, open)
+            return rv
         }
 
         private fun build(ctx: Context, now: Calendar, layout: Int, withWeek: Boolean): RemoteViews {
