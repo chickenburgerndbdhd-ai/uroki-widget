@@ -4,8 +4,8 @@ import android.content.Context
 import android.graphics.Color
 
 data class Bell(val start: Int, val end: Int)
-data class Entry(val subject: String, val room: String)
-data class Lesson(val n: Int, val subject: String?, val room: String, val start: Int?, val end: Int?)
+data class Entry(val subject: String, val room: String, val hw: String = "")
+data class Lesson(val n: Int, val subject: String?, val room: String, val start: Int?, val end: Int?, val hw: String = "")
 data class Parsed(
     val bells: List<Bell>,
     val days: List<List<Entry?>>,
@@ -21,6 +21,7 @@ data class State(
     val next: Lesson? = null,
     val left: Double = 0.0,
     val frac: Double = 0.0,
+    val breakLen: Int = 0,
     val nx: NextDay? = null
 )
 
@@ -182,10 +183,11 @@ object Schedule {
                 if (line == "-" || line == "—" || line == "–") {
                     days[section].add(null)
                 } else {
-                    val i = line.indexOf('|')
-                    val subject = (if (i < 0) line else line.substring(0, i)).trim()
-                    val room = if (i < 0) "" else line.substring(i + 1).trim()
-                    days[section].add(if (subject.isEmpty()) null else Entry(subject, room))
+                    val parts = line.split('|').map { it.trim() }
+                    val subject = parts[0]
+                    val room = parts.getOrElse(1) { "" }
+                    val hw = if (parts.size > 2) parts.drop(2).joinToString(" | ") else ""
+                    days[section].add(if (subject.isEmpty()) null else Entry(subject, room, hw))
                 }
             }
         }
@@ -195,7 +197,7 @@ object Schedule {
     fun lessonsOf(p: Parsed, d: Int): List<Lesson> =
         p.days[d].mapIndexed { i, e ->
             val b = p.bells.getOrNull(i)
-            Lesson(i + 1, e?.subject, e?.room ?: "", b?.start, b?.end)
+            Lesson(i + 1, e?.subject, e?.room ?: "", b?.start, b?.end, e?.hw ?: "")
         }
 
     fun timed(ls: List<Lesson>): List<Lesson> = ls.filter { it.subject != null && it.start != null && it.end != null }
@@ -245,7 +247,8 @@ object Schedule {
             "break", dow,
             next = upcoming,
             left = upStart - mins,
-            frac = (mins - prevEnd) / (upStart - prevEnd).toDouble()
+            frac = (mins - prevEnd) / (upStart - prevEnd).toDouble(),
+            breakLen = upStart - prevEnd
         )
     }
 
