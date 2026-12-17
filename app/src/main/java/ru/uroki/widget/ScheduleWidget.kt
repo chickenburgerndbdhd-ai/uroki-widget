@@ -358,7 +358,7 @@ class ScheduleWidget : AppWidgetProvider() {
                     label = "Перемена · ${st.breakLen} мин"
                     big = "Перемена"
                     ringFrac = st.frac
-                    sub = "Урок ${nxt.n} в ${Schedule.hh(nxt.start)}:"
+                    sub = "Урок ${nxt.n} в ${Schedule.hh(nxt.start!!)}:"
                     name = nxt.subject ?: ""
                 }
                 "before" -> {
