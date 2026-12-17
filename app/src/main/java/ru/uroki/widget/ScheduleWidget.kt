@@ -179,7 +179,7 @@ class ScheduleWidget : AppWidgetProvider() {
             val numW = if (big) 38f else 12f
             val colW = (wDp - numW) / cols
             val headH = if (big) 20f else 13f
-            val rowH = if (big) 27f else 12f
+            val rowH = if (big) 29f else 13f
             val hDp = headH + rows * rowH + 2f
             val bmp = Bitmap.createBitmap(
                 (wDp * density).toInt().coerceAtLeast(1),
@@ -196,40 +196,45 @@ class ScheduleWidget : AppWidgetProvider() {
                 c.drawRoundRect(RectF(numW + dow * colW + 1f, 0f, numW + (dow + 1) * colW - 1f, hDp), 5f, 5f, paint)
             }
 
-            paint.textSize = if (big) 9f else 7f
+            paint.textSize = if (big) 10f else 7.6f
             paint.typeface = Typeface.DEFAULT_BOLD
             paint.textAlign = Paint.Align.CENTER
+            paint.setShadowLayer(1.6f, 0f, 0.6f, 0xB3000000.toInt())
             for (d in 0 until cols) {
                 paint.color = if (d == dow) accentText else muted
                 c.drawText(Schedule.DAY_SHORT[d].uppercase(), numW + (d + 0.5f) * colW, headH - (if (big) 6.5f else 3.5f), paint)
             }
+            paint.clearShadowLayer()
             paint.color = line
             paint.strokeWidth = 0.6f
             c.drawLine(2f, headH, wDp - 2f, headH, paint)
+            paint.setShadowLayer(1.6f, 0f, 0.6f, 0xB3000000.toInt())
 
             paint.textAlign = Paint.Align.LEFT
             for (i in 0 until rows) {
                 val top = headH + i * rowH
                 if (big && i > 0) {
+                    paint.clearShadowLayer()
                     paint.color = line
                     c.drawLine(2f, top, wDp - 2f, top, paint)
+                    paint.setShadowLayer(1.6f, 0f, 0.6f, 0xB3000000.toInt())
                 }
                 // номер урока и время звонка, как в блоке «# Звонки»
                 paint.typeface = Typeface.DEFAULT_BOLD
                 paint.color = muted
                 if (big) {
-                    paint.textSize = 9f
-                    c.drawText("${i + 1}", 2f, top + rowH / 2 + 3.2f, paint)
+                    paint.textSize = 10f
+                    c.drawText("${i + 1}", 2f, top + rowH / 2 + 3.6f, paint)
                     val b = p.bells.getOrNull(i)
                     if (b != null) {
                         paint.typeface = Typeface.MONOSPACE
-                        paint.textSize = 7.4f
-                        c.drawText(Schedule.hhmm(b.start), 11f, top + 11f, paint)
-                        c.drawText(Schedule.hhmm(b.end), 11f, top + 21f, paint)
+                        paint.textSize = 8.2f
+                        c.drawText(Schedule.hhmm(b.start), 12f, top + 12f, paint)
+                        c.drawText(Schedule.hhmm(b.end), 12f, top + 23.5f, paint)
                     }
                 } else {
-                    paint.textSize = 6.5f
-                    c.drawText("${i + 1}", 1f, top + 9f, paint)
+                    paint.textSize = 7f
+                    c.drawText("${i + 1}", 1f, top + 9.8f, paint)
                 }
 
                 for (d in 0 until cols) {
@@ -248,8 +253,9 @@ class ScheduleWidget : AppWidgetProvider() {
                     if (big) {
                         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
                         tp.isLinearText = true
-                        tp.textSize = 9.4f
+                        tp.textSize = 10.4f
                         tp.typeface = face
+                        tp.setShadowLayer(1.6f, 0f, 0.6f, 0xB3000000.toInt())
                         tp.color = color
                         val layout = StaticLayout.Builder
                             .obtain(text, 0, text.length, tp, kotlin.math.floor(avail).toInt().coerceAtLeast(10))
@@ -258,19 +264,21 @@ class ScheduleWidget : AppWidgetProvider() {
                             .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL)
                             .build()
                         c.save()
-                        c.translate(x, top + 3f)
+                        c.translate(x, top + 2.5f)
                         layout.draw(c)
                         c.restore()
                         if (l.hw.isNotEmpty()) {
+                            paint.clearShadowLayer()
                             paint.color = accent
                             c.drawCircle(numW + (d + 1) * colW - 4f, top + 5f, 1.8f, paint)
+                            paint.setShadowLayer(1.6f, 0f, 0.6f, 0xB3000000.toInt())
                         }
                     } else {
-                        paint.textSize = 7f
+                        paint.textSize = 7.8f
                         paint.typeface = face
                         paint.color = color
                         val txt = TextUtils.ellipsize(text, paint, avail, TextUtils.TruncateAt.END).toString()
-                        c.drawText(txt, x, top + 9f, paint)
+                        c.drawText(txt, x, top + 9.8f, paint)
                     }
                 }
             }
@@ -289,8 +297,8 @@ class ScheduleWidget : AppWidgetProvider() {
                 else -> true
             }
             val accent = Schedule.resolveColor(p.colorRaw).first
-            val fg = Color.parseColor(if (dark) "#F3F3F1" else "#0C0C0D")
-            val muted = Color.parseColor(if (dark) "#8E8E96" else "#5D5D64")
+            val fg = Color.parseColor(if (dark) "#FFFFFF" else "#000000")
+            val muted = Color.parseColor(if (dark) "#C9C9D1" else "#3A3A40")
             val line = Color.parseColor(if (dark) "#2E2E32" else "#CDCDC9")
             val accentText = if (dark) Schedule.mix(accent, Color.WHITE, 0.72) else Schedule.mix(accent, Color.BLACK, 0.88)
 
@@ -324,9 +332,9 @@ class ScheduleWidget : AppWidgetProvider() {
                 else -> true
             }
             val accent = Schedule.resolveColor(p.colorRaw).first
-            val fg = Color.parseColor(if (dark) "#F3F3F1" else "#0C0C0D")
-            val muted = Color.parseColor(if (dark) "#8E8E96" else "#5D5D64")
-            val off = Color.parseColor(if (dark) "#4C4C53" else "#A2A2A8")
+            val fg = Color.parseColor(if (dark) "#FFFFFF" else "#000000")
+            val muted = Color.parseColor(if (dark) "#C9C9D1" else "#3A3A40")
+            val off = Color.parseColor(if (dark) "#6C6C75" else "#9A9AA2")
             val accentText = if (dark) Schedule.mix(accent, Color.WHITE, 0.72) else Schedule.mix(accent, Color.BLACK, 0.88)
 
             var label = ""

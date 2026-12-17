@@ -21,6 +21,10 @@
         android:orientation="vertical">
 
         <TextView
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
             android:id="@+id/label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,10 +32,14 @@
             android:fontFamily="monospace"
             android:letterSpacing="0.05"
             android:maxLines="1"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
             android:id="@+id/big"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -66,15 +74,23 @@
                     android:scaleType="fitCenter" />
 
                 <Chronometer
+                    android:shadowColor="#B3000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
                     android:id="@+id/ring_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:fontFamily="monospace"
-                    android:textSize="9sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:shadowColor="#B3000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
                     android:id="@+id/ring_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -92,29 +108,41 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:shadowColor="#B3000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
                     android:id="@+id/sub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
 
                 <TextView
+                    android:shadowColor="#B3000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
                     android:id="@+id/name"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
                 <TextView
+                    android:shadowColor="#B3000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
                     android:id="@+id/hw"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -127,26 +155,34 @@
         android:orientation="vertical">
 
         <TextView
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
             android:id="@+id/day_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:letterSpacing="0.1"
             android:maxLines="1"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
             android:id="@+id/list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="4dp"
             android:layout_weight="1"
-            android:autoSizeMaxTextSize="12sp"
-            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="8sp"
             android:autoSizeStepGranularity="0.5sp"
             android:autoSizeTextType="uniform"
-            android:fontFamily="sans-serif" />
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
     </LinearLayout>
 
